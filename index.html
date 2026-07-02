@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>推し活・デート予算シミュレーター</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #E0447A;
+    --primary-light: #F06B98;
+    --primary-pale: #FDEAF1;
+    --navy: #3A1F30;
+    --gold: #C99A2E;
+    --sub: #4C8FE0;
+    --sub-pale: #EAF2FD;
+    --warn-bg: #FFF6E8;
+    --warn-border: #F0D6A8;
+    --danger-bg: #FDECEA;
+    --danger-border: #F3B8B2;
+    --danger: #C0392B;
+    --bg: #FFF9FB;
+    --card: #FFFFFF;
+    --border: #F5DEE7;
+    --text: #2C1F27;
+    --text-sub: #7A6670;
+    --radius: 16px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+    --shadow-hover: 0 6px 24px rgba(0,0,0,0.12);
+  }
+
+  body {
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #E0447A 0%, #F06B98 100%);
+    color: white;
+    text-align: center;
+    padding: 2.4rem 1rem 1.8rem;
+  }
+  header .logo { font-size: 1.7rem; font-weight: 900; letter-spacing: -0.01em; }
+  header p { margin-top: .5rem; opacity: 0.92; font-size: .92rem; }
+
+  .container { max-width: 780px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+  .privacy-notice {
+    background: var(--primary-pale);
+    border: 1.5px solid #F7C9DA;
+    border-radius: var(--radius);
+    padding: 1rem 1.3rem;
+    margin-bottom: 1.5rem;
+    font-size: .85rem;
+    line-height: 1.7;
+    color: var(--navy);
+  }
+  .privacy-notice strong { color: var(--primary); }
+
+  .disclaimer {
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn-border);
+    border-radius: var(--radius);
+    padding: 1rem 1.3rem;
+    margin-bottom: 1.5rem;
+    font-size: .83rem;
+    line-height: 1.7;
+    color: #6E4A16;
+  }
+  .disclaimer .title { font-weight: 800; color: #B5762A; margin-bottom: .3rem; }
+
+  .danger-card {
+    background: var(--danger-bg);
+    border: 1.5px solid var(--danger-border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.3rem;
+    margin-bottom: 1.5rem;
+    font-size: .88rem;
+    line-height: 1.7;
+    color: #8A2E24;
+  }
+
+  .form-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+  .form-card h2 { font-size: 1.05rem; color: var(--text-sub); margin-bottom: 1.2rem; }
+
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 560px) { .fields { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: .4rem; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: .8rem; font-weight: 700; color: var(--text-sub); letter-spacing: .03em; }
+  .field .hint { font-size: .74rem; color: var(--text-sub); opacity: .85; }
+
+  input, select {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: .65rem .9rem;
+    font-size: .95rem;
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(224,68,122,0.14);
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    margin-top: 1.4rem;
+    padding: .9rem;
+    background: var(--primary);
+    color: white;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background .2s, transform .1s, box-shadow .2s;
+    letter-spacing: .02em;
+  }
+  .btn:hover { background: var(--primary-light); box-shadow: var(--shadow-hover); }
+  .btn:active { transform: scale(0.98); }
+
+  #results { display: none; }
+  #results.show { display: block; animation: fadeUp .4s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+  .section-title {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: .9rem;
+  }
+
+  .summary-bar {
+    background: var(--navy);
+    color: white;
+    border-radius: var(--radius);
+    padding: 1.3rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .summary-bar .sit-icon { font-size: 2rem; flex-shrink: 0; }
+  .summary-bar .sit-label { font-size: 1.2rem; font-weight: 800; }
+  .summary-bar .sit-meta { font-size: .85rem; opacity: .8; margin-top: .15rem; }
+  .summary-actions { display: flex; gap: .5rem; flex-shrink: 0; align-items: center; }
+  .reset-btn, .dl-btn {
+    padding: .4rem .9rem;
+    background: rgba(255,255,255,.15);
+    color: white;
+    border: 1.5px solid rgba(255,255,255,.4);
+    border-radius: 8px;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s;
+    white-space: nowrap;
+  }
+  .reset-btn:hover, .dl-btn:hover { background: rgba(255,255,255,.28); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .9rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 640px) { .stat-grid { grid-template-columns: 1fr; } }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.1rem 1.2rem;
+    border-left: 4px solid var(--primary);
+  }
+  .stat-card .stat-label { font-size: .75rem; color: var(--text-sub); font-weight: 700; }
+  .stat-card .stat-value { font-size: 1.2rem; font-weight: 800; margin-top: .3rem; color: var(--navy); }
+  .stat-card .stat-sub { font-size: .74rem; color: var(--text-sub); margin-top: .3rem; line-height: 1.5; }
+  .stat-card.gold { border-left-color: var(--gold); }
+
+  .slider-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .slider-labels { display: flex; justify-content: space-between; margin-bottom: .6rem; font-size: .92rem; font-weight: 800; }
+  .slider-labels .oshi { color: var(--primary); }
+  .slider-labels .date { color: var(--sub); }
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 6px;
+    background: linear-gradient(to right, var(--primary) 0%, var(--primary) var(--pct, 50%), var(--sub) var(--pct, 50%), var(--sub) 100%);
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    padding: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid var(--navy);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid var(--navy);
+    cursor: pointer;
+  }
+
+  .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: 1.2rem; }
+  @media (max-width: 560px) { .split-grid { grid-template-columns: 1fr; } }
+  .split-card { border-radius: var(--radius); padding: 1.1rem 1.2rem; }
+  .split-card.oshi { background: var(--primary-pale); border: 1.5px solid #F7C9DA; }
+  .split-card.date { background: var(--sub-pale); border: 1.5px solid #CBDFF8; }
+  .split-card .split-label { font-size: .8rem; font-weight: 800; }
+  .split-card.oshi .split-label { color: var(--primary); }
+  .split-card.date .split-label { color: var(--sub); }
+  .split-card .split-value { font-size: 1.3rem; font-weight: 900; margin-top: .3rem; color: var(--navy); }
+  .split-card .split-sub { font-size: .76rem; color: var(--text-sub); margin-top: .2rem; }
+
+  .breakdown-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .category-bar-row { display: flex; align-items: center; gap: .8rem; margin-bottom: .6rem; }
+  .category-bar-label { font-size: .82rem; font-weight: 700; width: 130px; flex-shrink: 0; }
+  .category-bar-track { flex: 1; height: 10px; background: var(--border); border-radius: 6px; overflow: hidden; }
+  .category-bar-fill { height: 100%; background: var(--primary); border-radius: 6px; }
+  .category-bar-value { font-size: .8rem; color: var(--text-sub); width: 110px; text-align: right; flex-shrink: 0; }
+
+  @media print {
+    header, .form-card, .summary-actions { display: none !important; }
+    body { background: white; }
+    .container { padding: 0; max-width: 100%; }
+    #results { display: block !important; animation: none !important; }
+  }
+
+  @media (max-width: 560px) {
+    header { padding: 1.6rem 1rem 1.3rem; }
+    header .logo { font-size: 1.3rem; }
+    header p { font-size: .8rem; }
+    .container { padding: 1.2rem .75rem 3rem; }
+    .form-card { padding: 1.3rem 1rem; }
+    input, select { font-size: .9rem; padding: .6rem .75rem; }
+    .btn { font-size: .95rem; padding: .8rem; }
+    .summary-bar { padding: 1rem 1.1rem; gap: .7rem; }
+    .summary-bar .sit-label { font-size: 1.05rem; }
+    .stat-card { padding: .9rem 1rem; }
+    .slider-card, .breakdown-card { padding: 1.1rem; }
+    .category-bar-label, .category-bar-value { width: 90px; font-size: .74rem; }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">💖 推し活・デート予算シミュレーター</div>
+  <p>無理なく使える「好きなことに使えるお金」を、前向きに試算します</p>
+</header>
+
+<div class="container">
+
+  <div class="privacy-notice">
+    🔒 入力した収入・支出などの情報は<strong>サーバーに送信されず</strong>、お使いのブラウザ内（localStorage）にのみ保存されます。外部に共有されることはありません。
+  </div>
+
+  <!-- Form -->
+  <div class="form-card">
+    <form id="main-form" onsubmit="return false;">
+      <h2>毎月の収支を入力してください</h2>
+      <div class="fields">
+        <div class="field full">
+          <label>月の手取り収入（可処分所得）</label>
+          <input id="income" type="number" min="0" step="1000" placeholder="例：250000">
+        </div>
+        <div class="field">
+          <label>固定費合計（家賃・光熱費・通信費・保険等）</label>
+          <input id="fixedCost" type="number" min="0" step="1000" placeholder="例：90000">
+        </div>
+        <div class="field">
+          <label>生活費（食費・日用品等）</label>
+          <input id="livingCost" type="number" min="0" step="1000" placeholder="例：40000">
+        </div>
+        <div class="field">
+          <label>毎月の貯蓄・投資目標額</label>
+          <input id="savingsGoal" type="number" min="0" step="1000" placeholder="例：30000（貯蓄しない場合は0）">
+        </div>
+        <div class="field">
+          <label>その他固定支出（任意）</label>
+          <input id="otherFixed" type="number" min="0" step="1000" placeholder="ローン返済等（なければ空欄でOK）">
+        </div>
+      </div>
+      <button type="button" class="btn" onclick="simulate()">予算を試算する →</button>
+    </form>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <div class="summary-bar">
+      <div class="sit-icon">💖</div>
+      <div style="flex:1;">
+        <div class="sit-label">試算結果</div>
+        <div class="sit-meta" id="result-meta"></div>
+      </div>
+      <div class="summary-actions">
+        <button class="reset-btn" onclick="resetResults()">✕ 結果を消す</button>
+        <button class="dl-btn" onclick="downloadHTML()">📄 HTML</button>
+        <button class="dl-btn" onclick="downloadPDF()">🖨 PDF</button>
+      </div>
+    </div>
+
+    <div id="danger-wrap"></div>
+
+    <div id="main-results">
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">自由に使えるお金（月額）</div>
+          <div class="stat-value" id="stat-free"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">推し活・交際費に使える推奨予算</div>
+          <div class="stat-value" id="stat-recommended"></div>
+          <div class="stat-sub">自由に使えるお金の80%を目安にしています</div>
+        </div>
+        <div class="stat-card gold">
+          <div class="stat-label">予備費（残しておきたい額）</div>
+          <div class="stat-value" id="stat-reserve"></div>
+          <div class="stat-sub">急な出費に備えるための残り20%です</div>
+        </div>
+      </div>
+
+      <div class="slider-card">
+        <div class="section-title">推し活 ⇄ 交際費（デート）の配分</div>
+        <div class="slider-labels">
+          <span class="oshi" id="oshi-pct-label">推し活 50%</span>
+          <span class="date" id="date-pct-label">交際費 50%</span>
+        </div>
+        <input type="range" id="ratio-slider" min="0" max="100" value="50" oninput="updateRatio()">
+        <div class="split-grid">
+          <div class="split-card oshi">
+            <div class="split-label">推し活予算</div>
+            <div class="split-value" id="oshi-monthly"></div>
+            <div class="split-sub" id="oshi-yearly"></div>
+          </div>
+          <div class="split-card date">
+            <div class="split-label">交際費（デート）予算</div>
+            <div class="split-value" id="date-monthly"></div>
+            <div class="split-sub" id="date-yearly"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-card">
+        <div class="section-title">推し活予算のカテゴリ内訳（目安）</div>
+        <div id="oshi-breakdown"></div>
+        <p style="font-size:.78rem; color:var(--text-sub); margin-top:.6rem; line-height:1.6;">グッズ購入40%／イベント参加費35%／遠征交通費・宿泊費25%を目安に按分しています。推し活のスタイルに応じて調整してください。</p>
+      </div>
+
+    </div>
+
+    <div class="disclaimer">
+      <div class="title">⚠ ご利用にあたっての注意</div>
+      本ツールが提示する予算額は、入力された収入・支出に基づく一般的な目安であり、実際の家計状況・支出パターンによって適正額は異なります。推し活・交際費の配分比率、安全マージンの比率（80:20）はあくまで一般的な目安であり、個々の状況に応じて調整してください。本ツールは家計の記帳・資産管理を代替するものではなく、正式な家計診断が必要な場合はファイナンシャルプランナー等の専門家にご相談ください。
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+function yen(n) { return Math.round(n).toLocaleString('ja-JP') + '円'; }
+
+let lastFreeAmount = 0;
+let lastRecommended = 0;
+
+// ─────────────────────────────────────────────
+// MAIN SIMULATE
+// ─────────────────────────────────────────────
+function simulate() {
+  const income = parseFloat(document.getElementById('income').value) || 0;
+  const fixedCost = parseFloat(document.getElementById('fixedCost').value) || 0;
+  const livingCost = parseFloat(document.getElementById('livingCost').value) || 0;
+  const savingsGoal = parseFloat(document.getElementById('savingsGoal').value) || 0;
+  const otherFixed = parseFloat(document.getElementById('otherFixed').value) || 0;
+
+  if (!income || income <= 0) { alert('月の手取り収入を入力してください'); return; }
+
+  const freeAmount = income - fixedCost - livingCost - savingsGoal - otherFixed;
+  lastFreeAmount = freeAmount;
+
+  document.getElementById('result-meta').textContent =
+    `手取り ${yen(income)} ／ 固定費・生活費・貯蓄を差し引いた金額で試算`;
+
+  const dangerWrap = document.getElementById('danger-wrap');
+  const mainResults = document.getElementById('main-results');
+
+  if (freeAmount <= 0) {
+    dangerWrap.innerHTML = `<div class="danger-card">💡 現状の固定費・生活費・貯蓄目標だけで、手取り収入を ${yen(Math.abs(freeAmount))} 超えてしまっています。まずは固定費や生活費、貯蓄目標のバランスを見直してみましょう。焦らず一つずつ整理すれば大丈夫です。</div>`;
+    mainResults.style.display = 'none';
+    lastRecommended = 0;
+  } else {
+    dangerWrap.innerHTML = '';
+    mainResults.style.display = '';
+
+    const recommended = freeAmount * 0.8;
+    const reserve = freeAmount * 0.2;
+    lastRecommended = recommended;
+
+    document.getElementById('stat-free').textContent = yen(freeAmount);
+    document.getElementById('stat-recommended').textContent = yen(recommended);
+    document.getElementById('stat-reserve').textContent = yen(reserve);
+
+    updateRatio();
+  }
+
+  localStorage.setItem('oshikatsu_state', JSON.stringify({
+    income, fixedCost, livingCost, savingsGoal, otherFixed,
+    ratio: document.getElementById('ratio-slider').value,
+  }));
+
+  document.getElementById('results').classList.add('show');
+}
+
+// ─────────────────────────────────────────────
+// RATIO SLIDER
+// ─────────────────────────────────────────────
+function updateRatio() {
+  const slider = document.getElementById('ratio-slider');
+  const oshiPct = parseInt(slider.value);
+  const datePct = 100 - oshiPct;
+  slider.style.setProperty('--pct', `${oshiPct}%`);
+
+  document.getElementById('oshi-pct-label').textContent = `推し活 ${oshiPct}%`;
+  document.getElementById('date-pct-label').textContent = `交際費 ${datePct}%`;
+
+  const oshiBudget = lastRecommended * (oshiPct / 100);
+  const dateBudget = lastRecommended * (datePct / 100);
+
+  document.getElementById('oshi-monthly').textContent = yen(oshiBudget) + '/月';
+  document.getElementById('oshi-yearly').textContent = `年間 ${yen(oshiBudget * 12)}`;
+  document.getElementById('date-monthly').textContent = yen(dateBudget) + '/月';
+  document.getElementById('date-yearly').textContent = `年間 ${yen(dateBudget * 12)}`;
+
+  const goods = oshiBudget * 0.4;
+  const event = oshiBudget * 0.35;
+  const travel = oshiBudget * 0.25;
+  const breakdown = document.getElementById('oshi-breakdown');
+  const items = [
+    { label: 'グッズ購入', pct: 40, value: goods },
+    { label: 'イベント参加費', pct: 35, value: event },
+    { label: '遠征交通費・宿泊費', pct: 25, value: travel },
+  ];
+  breakdown.innerHTML = items.map(it => `
+    <div class="category-bar-row">
+      <div class="category-bar-label">${it.label}</div>
+      <div class="category-bar-track"><div class="category-bar-fill" style="width:${it.pct}%"></div></div>
+      <div class="category-bar-value">${yen(it.value)}</div>
+    </div>
+  `).join('');
+
+  const saved = localStorage.getItem('oshikatsu_state');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      s.ratio = oshiPct;
+      localStorage.setItem('oshikatsu_state', JSON.stringify(s));
+    } catch (e) {}
+  }
+}
+
+// ─────────────────────────────────────────────
+// DOWNLOAD
+// ─────────────────────────────────────────────
+function buildResultBodyHtml() {
+  let body = `<h1>推し活・デート予算シミュレーター 試算結果</h1><p>${document.getElementById('result-meta').textContent}</p>`;
+
+  const dangerCard = document.querySelector('.danger-card');
+  if (dangerCard) {
+    body += `<p style="background:#FDECEA;padding:.8rem;border-radius:8px;">${dangerCard.textContent}</p>`;
+  } else {
+    body += `<h2>試算結果サマリー</h2><ul>`;
+    body += `<li>自由に使えるお金（月額）：${document.getElementById('stat-free').textContent}</li>`;
+    body += `<li>推し活・交際費に使える推奨予算：${document.getElementById('stat-recommended').textContent}</li>`;
+    body += `<li>予備費（残しておきたい額）：${document.getElementById('stat-reserve').textContent}</li>`;
+    body += `</ul>`;
+
+    body += `<h2>推し活 ⇄ 交際費の配分</h2><ul>`;
+    body += `<li>${document.getElementById('oshi-pct-label').textContent}：${document.getElementById('oshi-monthly').textContent}（${document.getElementById('oshi-yearly').textContent}）</li>`;
+    body += `<li>${document.getElementById('date-pct-label').textContent}：${document.getElementById('date-monthly').textContent}（${document.getElementById('date-yearly').textContent}）</li>`;
+    body += `</ul>`;
+
+    body += `<h2>推し活予算のカテゴリ内訳（目安）</h2><ul>`;
+    document.querySelectorAll('.category-bar-row').forEach(row => {
+      const label = row.querySelector('.category-bar-label')?.textContent || '';
+      const value = row.querySelector('.category-bar-value')?.textContent || '';
+      body += `<li>${label}：${value}</li>`;
+    });
+    body += `</ul>`;
+  }
+
+  body += `<h2>⚠ ご利用にあたっての注意</h2><p>${document.querySelector('.disclaimer').textContent.replace('⚠ ご利用にあたっての注意','').trim()}</p>`;
+  return body;
+}
+
+function downloadHTML() {
+  const body = buildResultBodyHtml();
+  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>推し活・デート予算シミュレーター 試算結果</title>
+<style>body{font-family:sans-serif;max-width:700px;margin:2rem auto;padding:0 1rem;line-height:1.7}h2{margin-top:1.4rem;border-bottom:1px solid #ddd;padding-bottom:.3rem}</style>
+</head><body>${body}</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = `推し活デート予算シミュレーター試算結果.html`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const body = buildResultBodyHtml();
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:680px;background:white;padding:24px;font-family:sans-serif;line-height:1.65;color:#222;font-size:13px';
+  wrap.innerHTML = `<style>h1{font-size:1.2rem}h2{font-size:1rem;border-bottom:1px solid #ddd;padding-bottom:.3rem;margin-top:1rem}</style>${body}`;
+  document.body.appendChild(wrap);
+
+  const wrapH = wrap.offsetHeight;
+  const canvas = await html2canvas(wrap, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+  document.body.removeChild(wrap);
+
+  const doc    = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW  = doc.internal.pageSize.getWidth();
+  const pageH  = doc.internal.pageSize.getHeight();
+  const margin = 10;
+  const imgW   = pageW - margin * 2;
+  const imgH   = imgW * wrapH / 680;
+  const contH  = pageH - margin * 2;
+  const pages  = Math.ceil(imgH / contH);
+  const imgDataUrl = canvas.toDataURL('image/png');
+
+  for (let p = 0; p < pages; p++) {
+    if (p > 0) doc.addPage();
+    doc.addImage(imgDataUrl, 'PNG', margin, margin - p * contH, imgW, imgH);
+  }
+
+  doc.save(`推し活デート予算シミュレーター試算結果.pdf`);
+}
+
+// ─────────────────────────────────────────────
+// RESET
+// ─────────────────────────────────────────────
+function resetResults() {
+  localStorage.removeItem('oshikatsu_state');
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('main-form').reset();
+  document.getElementById('danger-wrap').innerHTML = '';
+  document.getElementById('main-results').style.display = '';
+  document.getElementById('ratio-slider').value = 50;
+  lastFreeAmount = 0;
+  lastRecommended = 0;
+  updateRatio();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────
+// INIT / RESTORE (F5 persistence)
+// ─────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const saved = localStorage.getItem('oshikatsu_state');
+    if (saved) {
+      const s = JSON.parse(saved);
+      if (s.income) document.getElementById('income').value = s.income;
+      if (s.fixedCost) document.getElementById('fixedCost').value = s.fixedCost;
+      if (s.livingCost) document.getElementById('livingCost').value = s.livingCost;
+      if (s.savingsGoal != null) document.getElementById('savingsGoal').value = s.savingsGoal;
+      if (s.otherFixed) document.getElementById('otherFixed').value = s.otherFixed;
+      if (s.ratio != null) document.getElementById('ratio-slider').value = s.ratio;
+      if (s.income) { simulate(); return; }
+    }
+  } catch (e) {}
+  updateRatio();
+});
+</script>
+
+</body>
+</html>
